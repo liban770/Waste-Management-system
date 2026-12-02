@@ -1,0 +1,34 @@
+import { Router } from 'express';
+import { healthRouter } from './health/health.routes.js';
+import { authRouter } from './auth/auth.routes.js';
+import { organizationRouter } from './organizations/organization.routes.js';
+import { rolesRouter } from './roles/roles.routes.js';
+import { dashboardRouter } from './dashboard/dashboard.routes.js';
+import { geographyRouter } from './geography/geography.routes.js';
+import { customersRouter } from './customers/customers.routes.js';
+import { wasteRouter } from './waste/waste.routes.js';
+import { collectionsRouter } from './collections/collections.routes.js';
+import { routesRouter } from './routes/routes.routes.js';
+import { schedulesRouter } from './schedules/schedules.routes.js';
+import { vehiclesRouter } from './vehicles/vehicles.routes.js';
+import { employeesRouter } from './employees/employees.routes.js';
+import { assignmentsRouter } from './assignments/assignments.routes.js';
+import { complaintsRouter } from './complaints/complaints.routes.js';
+
+export const apiRouter = Router();
+
+apiRouter.use('/health', healthRouter);
+apiRouter.use('/auth', authRouter);
+apiRouter.use('/organizations', organizationRouter);
+apiRouter.use('/roles', rolesRouter);
+apiRouter.use('/dashboard', dashboardRouter);
+apiRouter.use('/geography', geographyRouter);
+apiRouter.use('/customers', customersRouter);
+apiRouter.use('/waste', wasteRouter);
+apiRouter.use('/collections', collectionsRouter);
+apiRouter.use('/routes', routesRouter);
+apiRouter.use('/schedules', schedulesRouter);
+apiRouter.use('/vehicles', vehiclesRouter);
+apiRouter.use('/employees', employeesRouter);
+apiRouter.use('/assignments', assignmentsRouter);
+apiRouter.use('/complaints', complaintsRouter);

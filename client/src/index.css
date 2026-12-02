@@ -1,0 +1,116 @@
+@import 'tailwindcss';
+
+/*
+ * EcoTrack design tokens (see docs/UI_DESIGN_SYSTEM.md).
+ * shadcn/ui semantic variables are mapped onto the EcoTrack brand palette.
+ */
+:root {
+  --radius: 0.5rem;
+
+  /* Brand palette */
+  --brand-primary: #2563eb;
+  --brand-primary-dark: #1d4ed8;
+  --brand-black: #111827;
+  --brand-white: #ffffff;
+  --brand-surface: #f8fafc;
+  --brand-border: #e2e8f0;
+  --brand-success: #16a34a;
+  --brand-warning: #f59e0b;
+  --brand-danger: #dc2626;
+
+  /* shadcn/ui semantic tokens */
+  --background: var(--brand-white);
+  --foreground: var(--brand-black);
+  --card: var(--brand-white);
+  --card-foreground: var(--brand-black);
+  --popover: var(--brand-white);
+  --popover-foreground: var(--brand-black);
+  --primary: var(--brand-primary);
+  --primary-hover: var(--brand-primary-dark);
+  --primary-foreground: var(--brand-white);
+  --secondary: #f1f5f9;
+  --secondary-foreground: var(--brand-black);
+  --muted: var(--brand-surface);
+  --muted-foreground: #64748b;
+  --accent: #eff6ff;
+  --accent-foreground: var(--brand-primary-dark);
+  --destructive: var(--brand-danger);
+  --destructive-foreground: var(--brand-white);
+  --success: var(--brand-success);
+  --success-foreground: var(--brand-white);
+  --warning: var(--brand-warning);
+  --warning-foreground: var(--brand-black);
+  --border: var(--brand-border);
+  --input: var(--brand-border);
+  --ring: var(--brand-primary);
+
+  /* Layout */
+  --sidebar: var(--brand-white);
+  --sidebar-foreground: #334155;
+  --sidebar-active: #eff6ff;
+  --sidebar-active-foreground: var(--brand-primary-dark);
+}
+
+@theme inline {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-foreground: var(--sidebar-active-foreground);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply text-foreground font-semibold tracking-tight;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+}

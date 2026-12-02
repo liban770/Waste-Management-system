@@ -1,0 +1,22 @@
+/** Central route path definitions. Import these instead of hard-coding URLs. */
+export const paths = {
+  login: '/login',
+  dashboard: '/',
+  organizations: '/organizations',
+  roles: '/roles',
+  users: '/users',
+  geography: '/geography',
+  waste: '/waste',
+  collections: '/collections',
+  schedules: '/schedules',
+  routes: '/routes',
+  assignments: '/assignments',
+  customers: '/customers',
+  vehicles: '/vehicles',
+  employees: '/employees',
+  complaints: '/complaints',
+  contracts: '/contracts',
+  billing: '/billing',
+  reports: '/reports',
+  settings: '/settings',
+} as const;
