@@ -125,6 +125,8 @@ export const SYSTEM_ROLES: Array<{
       'complaints:manage',
       'contracts:view',
       'contracts:manage',
+      'billing:view',
+      'billing:manage',
       'reports:view',
       'reports:export',
       'settings:view',
@@ -2107,6 +2109,198 @@ async function seed() {
         previousStatus: 'DRAFT',
         newStatus: 'ACTIVE',
         notes: 'Municipal sanitation service agreement activated for Central CBD Market.',
+      },
+    });
+  }
+
+  // 17. Billing & Payments (Phase 15)
+  const pvtInv1 = await prisma.invoice.upsert({
+    where: {
+      organizationId_invoiceNumber: {
+        organizationId: company.id,
+        invoiceNumber: 'INV-CF-2026-001',
+      },
+    },
+    update: {},
+    create: {
+      organizationId: company.id,
+      invoiceNumber: 'INV-CF-2026-001',
+      customerId: custPvt1.id,
+      contractId: pvtContract.id,
+      status: 'PAID',
+      billingPeriodStart: new Date('2026-10-01T00:00:00.000Z'),
+      billingPeriodEnd: new Date('2026-10-31T00:00:00.000Z'),
+      issueDate: new Date('2026-11-01T00:00:00.000Z'),
+      dueDate: new Date('2026-11-15T00:00:00.000Z'),
+      subtotalUsd: 450,
+      taxRatePercent: 16,
+      taxAmountUsd: 72,
+      discountUsd: 0,
+      totalAmountUsd: 522,
+      amountPaidUsd: 522,
+      balanceDueUsd: 0,
+      currency: 'USD',
+      paidAt: new Date('2026-11-08T10:30:00.000Z'),
+      issuedById: companyAdmin.id,
+      notes: 'October 2026 Commercial Recycling Pro monthly billing.',
+    },
+  });
+
+  if ((await prisma.invoiceItem.count({ where: { invoiceId: pvtInv1.id } })) === 0) {
+    await prisma.invoiceItem.create({
+      data: {
+        invoiceId: pvtInv1.id,
+        description: 'Commercial Recycling Pro — October 2026 Subscription',
+        quantity: 1,
+        unit: 'MONTH',
+        unitPriceUsd: 450,
+        lineTotalUsd: 450,
+      },
+    });
+  }
+
+  await prisma.payment.upsert({
+    where: {
+      organizationId_receiptNumber: {
+        organizationId: company.id,
+        receiptNumber: 'RCP-CF-2026-001',
+      },
+    },
+    update: {},
+    create: {
+      organizationId: company.id,
+      receiptNumber: 'RCP-CF-2026-001',
+      invoiceId: pvtInv1.id,
+      customerId: custPvt1.id,
+      amountUsd: 522,
+      currency: 'USD',
+      paymentMethod: 'BANK_TRANSFER',
+      status: 'COMPLETED',
+      referenceNumber: 'EFT-9948120',
+      paidAt: new Date('2026-11-08T10:30:00.000Z'),
+      recordedById: companyAdmin.id,
+      notes: 'Full wire transfer settlement for INV-CF-2026-001.',
+    },
+  });
+
+  const pvtInv2 = await prisma.invoice.upsert({
+    where: {
+      organizationId_invoiceNumber: {
+        organizationId: company.id,
+        invoiceNumber: 'INV-CF-2026-002',
+      },
+    },
+    update: {},
+    create: {
+      organizationId: company.id,
+      invoiceNumber: 'INV-CF-2026-002',
+      customerId: custPvt1.id,
+      contractId: pvtContract.id,
+      status: 'PARTIALLY_PAID',
+      billingPeriodStart: new Date('2026-11-01T00:00:00.000Z'),
+      billingPeriodEnd: new Date('2026-11-30T00:00:00.000Z'),
+      issueDate: new Date('2026-12-01T00:00:00.000Z'),
+      dueDate: new Date('2026-12-20T00:00:00.000Z'),
+      subtotalUsd: 486,
+      taxRatePercent: 16,
+      taxAmountUsd: 77.76,
+      discountUsd: 0,
+      totalAmountUsd: 563.76,
+      amountPaidUsd: 250,
+      balanceDueUsd: 313.76,
+      currency: 'USD',
+      issuedById: companyAdmin.id,
+      notes: 'November 2026 subscription plus 300 kg cardboard overage.',
+    },
+  });
+
+  if ((await prisma.invoiceItem.count({ where: { invoiceId: pvtInv2.id } })) === 0) {
+    await prisma.invoiceItem.createMany({
+      data: [
+        {
+          invoiceId: pvtInv2.id,
+          description: 'Commercial Recycling Pro — November 2026 Subscription',
+          quantity: 1,
+          unit: 'MONTH',
+          unitPriceUsd: 450,
+          lineTotalUsd: 450,
+        },
+        {
+          invoiceId: pvtInv2.id,
+          description: 'Cardboard & Plastics Overage Haulage (300 kg @ $0.12/kg)',
+          quantity: 300,
+          unit: 'KG',
+          unitPriceUsd: 0.12,
+          lineTotalUsd: 36,
+        },
+      ],
+    });
+  }
+
+  await prisma.payment.upsert({
+    where: {
+      organizationId_receiptNumber: {
+        organizationId: company.id,
+        receiptNumber: 'RCP-CF-2026-002',
+      },
+    },
+    update: {},
+    create: {
+      organizationId: company.id,
+      receiptNumber: 'RCP-CF-2026-002',
+      invoiceId: pvtInv2.id,
+      customerId: custPvt1.id,
+      amountUsd: 250,
+      currency: 'USD',
+      paymentMethod: 'MOBILE_MONEY',
+      status: 'COMPLETED',
+      referenceNumber: 'MPESA-QK8421XZ',
+      paidAt: new Date('2026-12-02T14:15:00.000Z'),
+      recordedById: companyAdmin.id,
+      notes: 'Partial installment received via M-Pesa business paybill.',
+    },
+  });
+
+  const munInv1 = await prisma.invoice.upsert({
+    where: {
+      organizationId_invoiceNumber: {
+        organizationId: municipality.id,
+        invoiceNumber: 'INV-MUN-2026-001',
+      },
+    },
+    update: {},
+    create: {
+      organizationId: municipality.id,
+      invoiceNumber: 'INV-MUN-2026-001',
+      customerId: custMun1.id,
+      contractId: munContract.id,
+      status: 'OVERDUE',
+      billingPeriodStart: new Date('2026-10-01T00:00:00.000Z'),
+      billingPeriodEnd: new Date('2026-12-31T00:00:00.000Z'),
+      issueDate: new Date('2026-10-05T00:00:00.000Z'),
+      dueDate: new Date('2026-11-05T00:00:00.000Z'),
+      subtotalUsd: 600,
+      taxRatePercent: 0,
+      taxAmountUsd: 0,
+      discountUsd: 0,
+      totalAmountUsd: 600,
+      amountPaidUsd: 0,
+      balanceDueUsd: 600,
+      currency: 'USD',
+      issuedById: municipalAdmin.id,
+      notes: 'Q4 2026 Municipal Market Sanitation Levy.',
+    },
+  });
+
+  if ((await prisma.invoiceItem.count({ where: { invoiceId: munInv1.id } })) === 0) {
+    await prisma.invoiceItem.create({
+      data: {
+        invoiceId: munInv1.id,
+        description: 'Municipal Market Sanitation Agreement — Q4 2026 Fee',
+        quantity: 1,
+        unit: 'QUARTER',
+        unitPriceUsd: 600,
+        lineTotalUsd: 600,
       },
     });
   }

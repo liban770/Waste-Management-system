@@ -286,6 +286,25 @@
 | POST | `/api/v1/contracts/:id/cancel` | `contracts:manage` | Cancel or terminate a contract (`CANCELLED` / `TERMINATED`), disable `autoRenew`, record reason, and log event. |
 | DELETE | `/api/v1/contracts/:id` | `contracts:manage` | Delete a contract record and cascade lifecycle events. |
 
+---
+
+### 17. Billing & Payments (`/billing`)
+
+| Method | Endpoint | Access | Description |
+|:---:|:---|:---:|:---|
+| GET | `/api/v1/billing/summary` | `billing:view` | Live financial KPIs: total billed, total collected, outstanding balance, overdue receivables, collection rate %, invoice status breakdown, and payment method totals. |
+| GET | `/api/v1/billing/invoices` | `billing:view` | List tenant-isolated invoices filterable by `status`, `customerId`, `contractId`, `overdueOnly`, and `search`. |
+| GET | `/api/v1/billing/invoices/:id` | `billing:view` | Retrieve full invoice details including itemized `InvoiceItem` lines and recorded `Payment` receipts. Cross-organization access returns 404. |
+| POST | `/api/v1/billing/invoices` | `billing:manage` | Create a custom itemized invoice (`DRAFT` or `ISSUED`) with exact subtotal, discount clamping, tax %, and balance calculations. |
+| POST | `/api/v1/billing/invoices/generate-from-contract` | `billing:manage` | Auto-generate an invoice directly from an `ACTIVE` customer contract's recurring pricing plus optional extra overage items and tax rate. |
+| POST | `/api/v1/billing/invoices/:id/issue` | `billing:manage` | Finalize and issue a `DRAFT` invoice (`DRAFT → ISSUED` or `OVERDUE`). |
+| POST | `/api/v1/billing/invoices/:id/void` | `billing:manage` | Void an unpaid invoice (`balanceDueUsd = 0`). Blocks voiding invoices that have recorded payments (**409 Conflict**). |
+| DELETE | `/api/v1/billing/invoices/:id` | `billing:manage` | Delete a `DRAFT`, `VOID`, or `CANCELLED` invoice with zero payment records. |
+| GET | `/api/v1/billing/payments` | `billing:view` | List tenant-isolated payment receipts filterable by `invoiceId`, `customerId`, `paymentMethod`, `status`, and `search`. |
+| POST | `/api/v1/billing/payments` | `billing:manage` | Record a payment receipt inside a transaction, enforcing **Overpayment Guard** (**409 Conflict** if amount exceeds `balanceDueUsd`), blocking `DRAFT`/`VOID`/`PAID` invoices, and auto-transitioning invoice status (`PARTIALLY_PAID` / `PAID`). |
+| POST | `/api/v1/billing/payments/:id/refund` | `billing:manage` | Refund a completed payment inside a transaction, accurately restoring invoice `amountPaidUsd`, `balanceDueUsd`, and status (`PARTIALLY_PAID` / `ISSUED` / `OVERDUE`). |
+| GET | `/api/v1/billing/customers/:id/statement` | `billing:view` | Generate a tenant-scoped customer financial statement with total invoiced, paid, outstanding, overdue balances, invoice list, and payment ledger. |
+
 
 
 

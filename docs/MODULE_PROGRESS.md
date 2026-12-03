@@ -23,7 +23,7 @@ A phase is marked completed only after its features are implemented, typed, test
 | **12** | **Operational Assignments** | **COMPLETED** | 2026-12-02 | 226 / 226 passing |
 | **13** | **Complaints & Illegal Dumping** | **COMPLETED** | 2026-12-02 | 235 / 235 passing |
 | **14** | **Contracts & Subscriptions** | **COMPLETED** | 2026-12-03 | 246 / 246 passing |
-| 15 | Billing & Payments | PENDING | — | — |
+| **15** | **Billing & Payments** | **COMPLETED** | 2026-12-03 | 256 / 256 passing |
 | 16 | Notifications & Communication | PENDING | — | — |
 | 17 | Reporting & Analytics | PENDING | — | — |
 | 18 | Testing & Deployment Hardening | PENDING | — | — |
@@ -380,6 +380,32 @@ A phase is marked completed only after its features are implemented, typed, test
   - `npm run typecheck`: **0 errors** across both workspaces
   - `npm run lint`: **0 errors, 0 warnings** across both workspaces
   - `npm test`: **246 passing tests** (174 server tests across 16 suites, 72 client tests across 18 suites)
+  - `npm run build`: Production builds succeeded cleanly for both `@ecotrack/server` and `@ecotrack/client`.
+
+---
+
+## Phase 15: Billing & Payments Details
+
+### Objectives & Deliverables
+- **Billing, Invoicing & Payments Schema (`20261203054225_add_billing_and_payments`)**:
+  - Enums: `InvoiceStatus` (`DRAFT`, `ISSUED`, `PARTIALLY_PAID`, `PAID`, `OVERDUE`, `VOID`, `CANCELLED`), `PaymentMethod` (`CASH`, `BANK_TRANSFER`, `MOBILE_MONEY`, `CREDIT_CARD`, `CHEQUE`, `ONLINE_PORTAL`), `PaymentStatus` (`COMPLETED`, `PENDING`, `FAILED`, `REFUNDED`).
+  - `Invoice`: Organization-scoped billing document (`[organizationId, invoiceNumber]` unique) linking `Customer`, optional `CustomerContract`, and `User` (`issuedBy`) with subtotal, discount, tax rate/amount, total, `amountPaidUsd`, `balanceDueUsd`, `dueDate`, `paidAt`, and `voidReason`.
+  - `InvoiceItem`: Itemized billing lines (`description`, `quantity`, `unit`, `unitPriceUsd`, `lineTotalUsd`) linked to `Invoice`.
+  - `Payment`: Organization-scoped payment receipts (`[organizationId, receiptNumber]` unique) linking `Invoice`, `Customer`, and `User` (`recordedBy`) with method, external reference code, status, and payment timestamp.
+- **Seeded Invoices & Receipts**:
+  - Granted `billing:view` and `billing:manage` to `MUNICIPAL_ADMIN` alongside `SUPER_ADMIN`, `COMPANY_ADMIN`, and `FINANCE_OFFICER`.
+  - Seeded CleanFuture Waste Solutions paid invoice `INV-CF-2026-001` (\$522.00, receipt `RCP-CF-2026-001` via Bank Transfer) and partially paid invoice `INV-CF-2026-002` (\$563.76 incl. 300 kg overage, \$250 paid via Mobile Money `RCP-CF-2026-002`, balance \$313.76), plus Metro City Sanitation Board overdue invoice `INV-MUN-2026-001` (\$600.00).
+- **Backend REST API (`/api/v1/billing`) & Financial Guards**:
+  - Full tenant-isolated endpoints for `/summary`, `/invoices`, `/invoices/generate-from-contract`, `/invoices/:id/issue`, `/invoices/:id/void`, `/payments`, `/payments/:id/refund`, and `/customers/:id/statement`.
+  - **Overpayment & Status Guards**: Transaction-safe payment recording blocks payments against `DRAFT`/`VOID`/`PAID` invoices and rejects amounts exceeding `balanceDueUsd` (`409 Conflict`), automatically transitioning invoices through `ISSUED → PARTIALLY_PAID → PAID`.
+  - **Refund & Void Integrity**: Refunding a payment atomically restores invoice `amountPaidUsd`, `balanceDueUsd`, and status; voiding an invoice with existing payments is blocked (`409 Conflict`).
+  - Strict multi-tenant isolation (`404 Not Found` on cross-org access) and complete `audit_logs` tracking.
+- **Frontend Billing & Payments UI (`/billing`)**:
+  - Built `BillingPage.tsx` (`/billing`, guarded by `billing:view`): 4 KPI cards (Total Collected & Collection Rate %, Outstanding Balance, Overdue Receivables, Paid Invoices), 2 interactive tabs (**Invoices** with status pills and inline Issue / Record Payment / Void / Details controls; **Payment Receipts** ledger with Refund action), plus modals for Create Custom Invoice (with live tax/discount total preview), Bill Active Contract, Record Payment, Void Invoice, and Itemized Invoice Detail & Payment History.
+- **Verification Results**:
+  - `npm run typecheck`: **0 errors** across both workspaces
+  - `npm run lint`: **0 errors, 0 warnings** across both workspaces
+  - `npm test`: **256 passing tests** (182 server tests across 17 suites, 74 client tests across 19 suites)
   - `npm run build`: Production builds succeeded cleanly for both `@ecotrack/server` and `@ecotrack/client`.
 
 

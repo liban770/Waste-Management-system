@@ -60,6 +60,8 @@ model User {
   employeeProfile      Employee?
   complaintComments    ComplaintComment[]
   contractEvents       ContractEvent[]
+  issuedInvoices       Invoice[]        @relation("InvoiceIssuedBy")
+  recordedPayments     Payment[]        @relation("PaymentRecordedBy")
 
   @@map("users")
 }
@@ -128,6 +130,8 @@ model Organization {
   complaints         Complaint[]
   servicePlans       ServicePlan[]
   customerContracts  CustomerContract[]
+  invoices           Invoice[]
+  payments           Payment[]
 
   @@map("organizations")
 }
@@ -392,6 +396,8 @@ model Customer {
   collectionSchedules CollectionSchedule[]
   complaints     Complaint[]
   contracts      CustomerContract[]
+  invoices       Invoice[]
+  payments       Payment[]
   createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -1261,6 +1267,7 @@ model CustomerContract {
   cancelledAt          DateTime?       @map("cancelled_at") @db.Timestamptz(3)
   cancellationReason   String?         @map("cancellation_reason") @db.Text
   events               ContractEvent[]
+  invoices             Invoice[]
   createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -1285,4 +1292,116 @@ model ContractEvent {
 
   @@index([contractId, createdAt])
   @@map("contract_events")
+}
+
+// ---------------------------------------------------------------
+// Billing & Payments (Phase 15)
+// ---------------------------------------------------------------
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  VOID
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  MOBILE_MONEY
+  CREDIT_CARD
+  CHEQUE
+  ONLINE_PORTAL
+}
+
+enum PaymentStatus {
+  COMPLETED
+  PENDING
+  FAILED
+  REFUNDED
+}
+
+model Invoice {
+  id                 String            @id @default(uuid()) @db.Uuid
+  organizationId     String            @map("organization_id") @db.Uuid
+  organization       Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoiceNumber      String            @map("invoice_number") @db.VarChar(50)
+  customerId         String            @map("customer_id") @db.Uuid
+  customer           Customer          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  contractId         String?           @map("contract_id") @db.Uuid
+  contract           CustomerContract? @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  status             InvoiceStatus     @default(DRAFT)
+  billingPeriodStart DateTime?         @map("billing_period_start") @db.Timestamptz(3)
+  billingPeriodEnd   DateTime?         @map("billing_period_end") @db.Timestamptz(3)
+  issueDate          DateTime          @default(now()) @map("issue_date") @db.Timestamptz(3)
+  dueDate            DateTime          @map("due_date") @db.Timestamptz(3)
+  subtotalUsd        Float             @default(0) @map("subtotal_usd")
+  taxRatePercent     Float             @default(0) @map("tax_rate_percent")
+  taxAmountUsd       Float             @default(0) @map("tax_amount_usd")
+  discountUsd        Float             @default(0) @map("discount_usd")
+  totalAmountUsd     Float             @default(0) @map("total_amount_usd")
+  amountPaidUsd      Float             @default(0) @map("amount_paid_usd")
+  balanceDueUsd      Float             @default(0) @map("balance_due_usd")
+  currency           String            @default("USD") @db.VarChar(10)
+  paidAt             DateTime?         @map("paid_at") @db.Timestamptz(3)
+  voidReason         String?           @map("void_reason") @db.Text
+  notes              String?           @db.Text
+  issuedById         String?           @map("issued_by_id") @db.Uuid
+  issuedBy           User?             @relation("InvoiceIssuedBy", fields: [issuedById], references: [id], onDelete: SetNull)
+  items              InvoiceItem[]
+  payments           Payment[]
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, invoiceNumber])
+  @@index([organizationId, status])
+  @@index([organizationId, customerId])
+  @@index([organizationId, dueDate])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id           String   @id @default(uuid()) @db.Uuid
+  invoiceId    String   @map("invoice_id") @db.Uuid
+  invoice      Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  description  String   @db.VarChar(255)
+  quantity     Float    @default(1)
+  unit         String   @default("SERVICE") @db.VarChar(40)
+  unitPriceUsd Float    @map("unit_price_usd")
+  lineTotalUsd Float    @map("line_total_usd")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([invoiceId])
+  @@map("invoice_items")
+}
+
+model Payment {
+  id              String        @id @default(uuid()) @db.Uuid
+  organizationId  String        @map("organization_id") @db.Uuid
+  organization    Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  receiptNumber   String        @map("receipt_number") @db.VarChar(50)
+  invoiceId       String        @map("invoice_id") @db.Uuid
+  invoice         Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  customerId      String        @map("customer_id") @db.Uuid
+  customer        Customer      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  amountUsd       Float         @map("amount_usd")
+  currency        String        @default("USD") @db.VarChar(10)
+  paymentMethod   PaymentMethod @default(BANK_TRANSFER) @map("payment_method")
+  status          PaymentStatus @default(COMPLETED)
+  referenceNumber String?       @map("reference_number") @db.VarChar(120)
+  paidAt          DateTime      @default(now()) @map("paid_at") @db.Timestamptz(3)
+  recordedById    String?       @map("recorded_by_id") @db.Uuid
+  recordedBy      User?         @relation("PaymentRecordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
+  notes           String?       @db.Text
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, receiptNumber])
+  @@index([organizationId, paidAt])
+  @@index([invoiceId])
+  @@index([customerId])
+  @@map("payments")
 }
