@@ -14,6 +14,7 @@ import { vehiclesRouter } from './vehicles/vehicles.routes.js';
 import { employeesRouter } from './employees/employees.routes.js';
 import { assignmentsRouter } from './assignments/assignments.routes.js';
 import { complaintsRouter } from './complaints/complaints.routes.js';
+import { contractsRouter } from './contracts/contracts.routes.js';
 
 export const apiRouter = Router();
 
@@ -32,3 +33,4 @@ apiRouter.use('/vehicles', vehiclesRouter);
 apiRouter.use('/employees', employeesRouter);
 apiRouter.use('/assignments', assignmentsRouter);
 apiRouter.use('/complaints', complaintsRouter);
+apiRouter.use('/contracts', contractsRouter);

@@ -22,7 +22,7 @@ A phase is marked completed only after its features are implemented, typed, test
 | **11** | **Employee Management** | **COMPLETED** | 2026-12-02 | 216 / 216 passing |
 | **12** | **Operational Assignments** | **COMPLETED** | 2026-12-02 | 226 / 226 passing |
 | **13** | **Complaints & Illegal Dumping** | **COMPLETED** | 2026-12-02 | 235 / 235 passing |
-| 14 | Contracts & Subscriptions | PENDING | — | — |
+| **14** | **Contracts & Subscriptions** | **COMPLETED** | 2026-12-03 | 246 / 246 passing |
 | 15 | Billing & Payments | PENDING | — | — |
 | 16 | Notifications & Communication | PENDING | — | — |
 | 17 | Reporting & Analytics | PENDING | — | — |
@@ -355,6 +355,31 @@ A phase is marked completed only after its features are implemented, typed, test
   - `npm run typecheck`: **0 errors** across both workspaces
   - `npm run lint`: **0 errors, 0 warnings** across both workspaces
   - `npm test`: **235 passing tests** (165 server tests across 15 suites, 70 client tests across 17 suites)
+  - `npm run build`: Production builds succeeded cleanly for both `@ecotrack/server` and `@ecotrack/client`.
+
+---
+
+## Phase 14: Contracts & Subscriptions Details
+
+### Objectives & Deliverables
+- **Contracts & Service Plans Schema (`20261203043009_add_contracts_and_subscriptions`)**:
+  - Enums: `BillingCycle` (`WEEKLY`, `MONTHLY`, `QUARTERLY`, `SEMI_ANNUAL`, `ANNUAL`, `ONE_TIME`), `PickupFrequency` (`DAILY`, `TWICE_WEEKLY`, `WEEKLY`, `BIWEEKLY`, `MONTHLY`, `ON_DEMAND`), `ContractStatus` (`DRAFT`, `ACTIVE`, `PAUSED`, `EXPIRED`, `CANCELLED`, `TERMINATED`), `ContractEventType` (`CREATED`, `ACTIVATED`, `PAUSED`, `RESUMED`, `RENEWED`, `PLAN_CHANGED`, `CANCELLED`, `TERMINATED`).
+  - `ServicePlan`: Organization-scoped reusable waste collection tiers (`[organizationId, planCode]` unique) with target customer type, optional `WasteCategory`, pickup frequency, weight allowance (`includedWeightKg`), billing cycle, cycle price, and overage rate per kg.
+  - `CustomerContract`: Organization-scoped recurring customer agreements (`[organizationId, contractNumber]` unique) linking `Customer`, `ServicePlan`, and `ServiceArea` with normalized Monthly Recurring Revenue (`monthlyEquivalentUsd`), term dates, `nextBillingDate`, `autoRenew`, `renewalCount`, SLA hours, and cancellation metadata.
+  - `ContractEvent`: Immutable lifecycle audit timeline recording every creation, activation, pause, resumption, renewal, cancellation, and termination with actor tracking.
+- **Seeded Commercial & Municipal Agreements**:
+  - Granted `contracts:view` and `contracts:manage` to `MUNICIPAL_ADMIN` and `contracts:manage` to `FINANCE_OFFICER` (alongside `SUPER_ADMIN` and `COMPANY_ADMIN`).
+  - Seeded CleanFuture Waste Solutions plans (`PLAN-CF-COM-PRO`, `PLAN-CF-RES-STD`) + active contract `CTR-CF-2026-001` (Grand View Towers, \$450/mo), and Metro City Sanitation Board plan (`PLAN-MUN-MKT-01`) + active agreement `CTR-MUN-2026-001` (City Market Traders Association, \$600/quarter, expiring within 30 days).
+- **Backend REST API (`/api/v1/contracts`) & Lifecycle Guards**:
+  - Full tenant-isolated CRUD for `/plans` and contracts plus live commercial KPIs (`/summary`: MRR, ARR, active counts, 30-day expiring-soon alert count).
+  - Automatic plan pricing/cycle inheritance when enrolling a customer into an active service plan, with `409 Conflict` guards preventing enrollment into inactive plans, preventing deletion of plans linked to active/paused/draft contracts, and enforcing valid lifecycle transitions (`activate`, `pause`, `resume`, `renew`, `cancel`).
+  - Strict multi-tenant isolation (`404 Not Found` for cross-organization lookups/mutations) and full `audit_logs` recording.
+- **Frontend Contracts & Subscriptions UI**:
+  - Built `ContractsPage.tsx` (`/contracts`, guarded by `contracts:view`): 4 KPI cards (Active Contracts, MRR/ARR, Active Service Plans, Expiring in 30 Days), 2 interactive tabs (**Subscriptions & Contracts** with status filters, expiring-soon badges, and inline Activate/Pause/Resume/Renew/Cancel/History controls; **Service Plans** catalog with activate/deactivate and delete controls), plus modals for Create Service Plan, Create Contract (auto-filling pricing on plan selection), Renew Contract, Cancel/Terminate Contract, and Contract Lifecycle History timeline.
+- **Verification Results**:
+  - `npm run typecheck`: **0 errors** across both workspaces
+  - `npm run lint`: **0 errors, 0 warnings** across both workspaces
+  - `npm test`: **246 passing tests** (174 server tests across 16 suites, 72 client tests across 18 suites)
   - `npm run build`: Production builds succeeded cleanly for both `@ecotrack/server` and `@ecotrack/client`.
 
 

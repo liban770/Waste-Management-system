@@ -59,6 +59,7 @@ model User {
   collectionStatusChanges CollectionStatusHistory[]
   employeeProfile      Employee?
   complaintComments    ComplaintComment[]
+  contractEvents       ContractEvent[]
 
   @@map("users")
 }
@@ -125,6 +126,8 @@ model Organization {
   collectionTeams    CollectionTeam[]
   operationalAssignments OperationalAssignment[]
   complaints         Complaint[]
+  servicePlans       ServicePlan[]
+  customerContracts  CustomerContract[]
 
   @@map("organizations")
 }
@@ -306,6 +309,7 @@ model ServiceArea {
   collectionRoutes    CollectionRoute[]
   collectionSchedules CollectionSchedule[]
   complaints          Complaint[]
+  customerContracts   CustomerContract[]
   createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -387,6 +391,7 @@ model Customer {
   routeStops     RouteStop[]
   collectionSchedules CollectionSchedule[]
   complaints     Complaint[]
+  contracts      CustomerContract[]
   createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -461,6 +466,7 @@ model WasteCategory {
   wasteRecords   WasteRecord[]
   collectionRequests CollectionRequest[]
   collectionSchedules CollectionSchedule[]
+  servicePlans       ServicePlan[]
   createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -1154,4 +1160,129 @@ model ComplaintComment {
 
   @@index([complaintId, createdAt])
   @@map("complaint_comments")
+}
+
+// ---------------------------------------------------------------
+// Contracts & Subscriptions (Phase 14)
+// ---------------------------------------------------------------
+
+enum BillingCycle {
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  SEMI_ANNUAL
+  ANNUAL
+  ONE_TIME
+}
+
+enum PickupFrequency {
+  DAILY
+  TWICE_WEEKLY
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+  ON_DEMAND
+}
+
+enum ContractStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  EXPIRED
+  CANCELLED
+  TERMINATED
+}
+
+enum ContractEventType {
+  CREATED
+  ACTIVATED
+  PAUSED
+  RESUMED
+  RENEWED
+  PLAN_CHANGED
+  CANCELLED
+  TERMINATED
+}
+
+model ServicePlan {
+  id                 String             @id @default(uuid()) @db.Uuid
+  organizationId     String             @map("organization_id") @db.Uuid
+  organization       Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  planCode           String             @map("plan_code") @db.VarChar(50)
+  name               String             @db.VarChar(150)
+  description        String?            @db.Text
+  targetCustomerType CustomerType       @default(COMMERCIAL) @map("target_customer_type")
+  wasteCategoryId    String?            @map("waste_category_id") @db.Uuid
+  wasteCategory      WasteCategory?     @relation(fields: [wasteCategoryId], references: [id], onDelete: SetNull)
+  pickupFrequency    PickupFrequency    @default(WEEKLY) @map("pickup_frequency")
+  pickupsPerPeriod   Int                @default(4) @map("pickups_per_period")
+  includedWeightKg   Float?             @map("included_weight_kg")
+  billingCycle       BillingCycle       @default(MONTHLY) @map("billing_cycle")
+  priceUsd           Float              @map("price_usd")
+  overageRatePerKg   Float              @default(0) @map("overage_rate_per_kg")
+  currency           String             @default("USD") @db.VarChar(10)
+  isActive           Boolean            @default(true) @map("is_active")
+  contracts          CustomerContract[]
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, planCode])
+  @@index([organizationId, isActive])
+  @@map("service_plans")
+}
+
+model CustomerContract {
+  id                   String          @id @default(uuid()) @db.Uuid
+  organizationId       String          @map("organization_id") @db.Uuid
+  organization         Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  contractNumber       String          @map("contract_number") @db.VarChar(50)
+  customerId           String          @map("customer_id") @db.Uuid
+  customer             Customer        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  servicePlanId        String?         @map("service_plan_id") @db.Uuid
+  servicePlan          ServicePlan?    @relation(fields: [servicePlanId], references: [id], onDelete: SetNull)
+  serviceAreaId        String?         @map("service_area_id") @db.Uuid
+  serviceArea          ServiceArea?    @relation(fields: [serviceAreaId], references: [id], onDelete: SetNull)
+  title                String          @db.VarChar(200)
+  status               ContractStatus  @default(ACTIVE)
+  billingCycle         BillingCycle    @default(MONTHLY) @map("billing_cycle")
+  pickupFrequency      PickupFrequency @default(WEEKLY) @map("pickup_frequency")
+  cyclePriceUsd        Float           @map("cycle_price_usd")
+  monthlyEquivalentUsd Float           @map("monthly_equivalent_usd")
+  currency             String          @default("USD") @db.VarChar(10)
+  startDate            DateTime        @map("start_date") @db.Timestamptz(3)
+  endDate              DateTime?       @map("end_date") @db.Timestamptz(3)
+  nextBillingDate      DateTime?       @map("next_billing_date") @db.Timestamptz(3)
+  autoRenew            Boolean         @default(true) @map("auto_renew")
+  renewalCount         Int             @default(0) @map("renewal_count")
+  slaResponseHours     Int?            @map("sla_response_hours")
+  termsAndConditions   String?         @map("terms_and_conditions") @db.Text
+  notes                String?         @db.Text
+  suspendedAt          DateTime?       @map("suspended_at") @db.Timestamptz(3)
+  cancelledAt          DateTime?       @map("cancelled_at") @db.Timestamptz(3)
+  cancellationReason   String?         @map("cancellation_reason") @db.Text
+  events               ContractEvent[]
+  createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, contractNumber])
+  @@index([organizationId, status])
+  @@index([organizationId, customerId])
+  @@index([organizationId, endDate])
+  @@map("customer_contracts")
+}
+
+model ContractEvent {
+  id             String            @id @default(uuid()) @db.Uuid
+  contractId     String            @map("contract_id") @db.Uuid
+  contract       CustomerContract  @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  eventType      ContractEventType @map("event_type")
+  actorId        String?           @map("actor_id") @db.Uuid
+  actor          User?             @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  previousStatus ContractStatus?   @map("previous_status")
+  newStatus      ContractStatus?   @map("new_status")
+  notes          String?           @db.Text
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([contractId, createdAt])
+  @@map("contract_events")
 }

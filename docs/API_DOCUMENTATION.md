@@ -264,6 +264,28 @@
 | POST | `/api/v1/complaints/:id/comments` | `complaints:view` | Post an investigation note or reporter update comment. |
 | DELETE | `/api/v1/complaints/:id` | `complaints:manage` | Delete complaint ticket. |
 
+---
+
+### 16. Contracts & Subscriptions (`/contracts`)
+
+| Method | Endpoint | Access | Description |
+|:---:|:---|:---:|:---|
+| GET | `/api/v1/contracts/plans` | `contracts:view` | List tenant-isolated reusable waste collection service plans filterable by `isActive`, `targetCustomerType`, `billingCycle`, and `search`. |
+| POST | `/api/v1/contracts/plans` | `contracts:manage` | Create a reusable service plan with pickup frequency, weight allowance (`includedWeightKg`), billing cycle, cycle price, and overage rate per kg. |
+| PATCH | `/api/v1/contracts/plans/:id` | `contracts:manage` | Update service plan pricing, terms, or active state (`isActive`). |
+| DELETE | `/api/v1/contracts/plans/:id` | `contracts:manage` | Delete an unlinked service plan. Rejects deletion with **409 Conflict** if linked to active, paused, or draft customer contracts. |
+| GET | `/api/v1/contracts` | `contracts:view` | List tenant-isolated customer contracts and subscriptions filterable by `status`, `customerId`, `servicePlanId`, `billingCycle`, `expiringSoon`, and `search`. |
+| GET | `/api/v1/contracts/summary` | `contracts:view` | Live commercial KPI summary: active plans/contracts, paused/draft/cancelled counts, contracts expiring within 30 days, Monthly Recurring Revenue (MRR), and Annualized Run Rate (ARR). |
+| GET | `/api/v1/contracts/:id` | `contracts:view` | Retrieve contract details including full chronological `ContractEvent` lifecycle history. Cross-organization access returns 404. |
+| POST | `/api/v1/contracts` | `contracts:manage` | Enroll a customer in a recurring contract/subscription (inheriting defaults from an active `servicePlanId` if specified) and compute normalized `monthlyEquivalentUsd`. |
+| PATCH | `/api/v1/contracts/:id` | `contracts:manage` | Update contract metadata, pricing, SLA hours, or auto-renew setting on non-cancelled contracts. |
+| POST | `/api/v1/contracts/:id/activate` | `contracts:manage` | Activate a `DRAFT` contract (`DRAFT → ACTIVE`), setting `nextBillingDate` and recording an `ACTIVATED` event. |
+| POST | `/api/v1/contracts/:id/pause` | `contracts:manage` | Temporarily suspend an `ACTIVE` contract (`ACTIVE → PAUSED`, setting `suspendedAt`). |
+| POST | `/api/v1/contracts/:id/resume` | `contracts:manage` | Resume a `PAUSED` contract (`PAUSED → ACTIVE`). |
+| POST | `/api/v1/contracts/:id/renew` | `contracts:manage` | Extend contract term (`extensionMonths`), increment `renewalCount`, optionally adjust cycle pricing/plan, and record a `RENEWED` event. Blocks cancelled/terminated contracts (**409 Conflict**). |
+| POST | `/api/v1/contracts/:id/cancel` | `contracts:manage` | Cancel or terminate a contract (`CANCELLED` / `TERMINATED`), disable `autoRenew`, record reason, and log event. |
+| DELETE | `/api/v1/contracts/:id` | `contracts:manage` | Delete a contract record and cascade lifecycle events. |
+
 
 
 

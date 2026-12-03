@@ -123,6 +123,8 @@ export const SYSTEM_ROLES: Array<{
       'complaints:view',
       'complaints:create',
       'complaints:manage',
+      'contracts:view',
+      'contracts:manage',
       'reports:view',
       'reports:export',
       'settings:view',
@@ -221,6 +223,7 @@ export const SYSTEM_ROLES: Array<{
     permissionCodes: [
       'customers:view',
       'contracts:view',
+      'contracts:manage',
       'billing:view',
       'billing:manage',
       'reports:view',
@@ -1938,6 +1941,175 @@ async function seed() {
       serviceAreaId: companyServiceArea.id,
     },
   });
+
+  // 16. Contracts & Subscriptions (Phase 14)
+  const pvtPlanPro = await prisma.servicePlan.upsert({
+    where: {
+      organizationId_planCode: {
+        organizationId: company.id,
+        planCode: 'PLAN-CF-COM-PRO',
+      },
+    },
+    update: {},
+    create: {
+      organizationId: company.id,
+      planCode: 'PLAN-CF-COM-PRO',
+      name: 'Commercial Recycling Pro',
+      description: 'Twice-weekly commercial sorted recyclables & cardboard pickup with 2,500 kg monthly allowance.',
+      targetCustomerType: 'COMMERCIAL',
+      wasteCategoryId: plasticCatId,
+      pickupFrequency: 'TWICE_WEEKLY',
+      pickupsPerPeriod: 8,
+      includedWeightKg: 2500,
+      billingCycle: 'MONTHLY',
+      priceUsd: 450,
+      overageRatePerKg: 0.12,
+      currency: 'USD',
+      isActive: true,
+    },
+  });
+
+  await prisma.servicePlan.upsert({
+    where: {
+      organizationId_planCode: {
+        organizationId: company.id,
+        planCode: 'PLAN-CF-RES-STD',
+      },
+    },
+    update: {},
+    create: {
+      organizationId: company.id,
+      planCode: 'PLAN-CF-RES-STD',
+      name: 'Residential Weekly Eco',
+      description: 'Weekly curbside household waste and sorted recyclables collection.',
+      targetCustomerType: 'RESIDENTIAL',
+      wasteCategoryId: categoryMap.get('GENERAL') ?? null,
+      pickupFrequency: 'WEEKLY',
+      pickupsPerPeriod: 4,
+      includedWeightKg: 350,
+      billingCycle: 'MONTHLY',
+      priceUsd: 45,
+      overageRatePerKg: 0.15,
+      currency: 'USD',
+      isActive: true,
+    },
+  });
+
+  const munPlanMkt = await prisma.servicePlan.upsert({
+    where: {
+      organizationId_planCode: {
+        organizationId: municipality.id,
+        planCode: 'PLAN-MUN-MKT-01',
+      },
+    },
+    update: {},
+    create: {
+      organizationId: municipality.id,
+      planCode: 'PLAN-MUN-MKT-01',
+      name: 'Municipal Market Sanitation Agreement',
+      description: 'Daily organic and general waste haulage for municipal market associations and public hubs.',
+      targetCustomerType: 'INSTITUTIONAL',
+      wasteCategoryId: categoryMap.get('ORGANIC') ?? null,
+      pickupFrequency: 'DAILY',
+      pickupsPerPeriod: 90,
+      includedWeightKg: 25000,
+      billingCycle: 'QUARTERLY',
+      priceUsd: 600,
+      overageRatePerKg: 0.05,
+      currency: 'USD',
+      isActive: true,
+    },
+  });
+
+  const pvtContract = await prisma.customerContract.upsert({
+    where: {
+      organizationId_contractNumber: {
+        organizationId: company.id,
+        contractNumber: 'CTR-CF-2026-001',
+      },
+    },
+    update: {},
+    create: {
+      organizationId: company.id,
+      contractNumber: 'CTR-CF-2026-001',
+      customerId: custPvt1.id,
+      servicePlanId: pvtPlanPro.id,
+      serviceAreaId: companyServiceArea.id,
+      title: 'Grand View Towers — Commercial Recycling Annual Subscription',
+      status: 'ACTIVE',
+      billingCycle: 'MONTHLY',
+      pickupFrequency: 'TWICE_WEEKLY',
+      cyclePriceUsd: 450,
+      monthlyEquivalentUsd: 450,
+      currency: 'USD',
+      startDate: new Date('2026-01-01T00:00:00.000Z'),
+      endDate: new Date('2027-01-01T00:00:00.000Z'),
+      nextBillingDate: new Date('2027-01-01T00:00:00.000Z'),
+      autoRenew: true,
+      renewalCount: 0,
+      slaResponseHours: 12,
+      termsAndConditions: 'Standard 12-month commercial waste haulage SLA with 12-hour missed-pickup recovery.',
+      notes: 'Primary dock B1 access card issued to crew lead.',
+    },
+  });
+
+  if ((await prisma.contractEvent.count({ where: { contractId: pvtContract.id } })) === 0) {
+    await prisma.contractEvent.create({
+      data: {
+        contractId: pvtContract.id,
+        eventType: 'ACTIVATED',
+        actorId: companyAdmin.id,
+        previousStatus: 'DRAFT',
+        newStatus: 'ACTIVE',
+        notes: 'Initial subscription signed and activated for Grand View Towers.',
+      },
+    });
+  }
+
+  const munContract = await prisma.customerContract.upsert({
+    where: {
+      organizationId_contractNumber: {
+        organizationId: municipality.id,
+        contractNumber: 'CTR-MUN-2026-001',
+      },
+    },
+    update: {},
+    create: {
+      organizationId: municipality.id,
+      contractNumber: 'CTR-MUN-2026-001',
+      customerId: custMun1.id,
+      servicePlanId: munPlanMkt.id,
+      serviceAreaId: municipalServiceArea.id,
+      title: 'City Market Traders Association — Municipal Sanitation SLA',
+      status: 'ACTIVE',
+      billingCycle: 'QUARTERLY',
+      pickupFrequency: 'DAILY',
+      cyclePriceUsd: 600,
+      monthlyEquivalentUsd: 200,
+      currency: 'USD',
+      startDate: new Date('2026-01-01T00:00:00.000Z'),
+      endDate: new Date('2026-12-20T00:00:00.000Z'),
+      nextBillingDate: new Date('2026-12-20T00:00:00.000Z'),
+      autoRenew: true,
+      renewalCount: 1,
+      slaResponseHours: 24,
+      termsAndConditions: 'Municipal daily market sanitation service with quarterly fee settlement.',
+      notes: 'Renewal review scheduled before year-end.',
+    },
+  });
+
+  if ((await prisma.contractEvent.count({ where: { contractId: munContract.id } })) === 0) {
+    await prisma.contractEvent.create({
+      data: {
+        contractId: munContract.id,
+        eventType: 'ACTIVATED',
+        actorId: municipalAdmin.id,
+        previousStatus: 'DRAFT',
+        newStatus: 'ACTIVE',
+        notes: 'Municipal sanitation service agreement activated for Central CBD Market.',
+      },
+    });
+  }
 }
 
 seed()

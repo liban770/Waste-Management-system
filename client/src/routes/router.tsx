@@ -16,6 +16,7 @@ import { VehiclesPage } from '@/features/vehicles/pages/VehiclesPage';
 import { EmployeesPage } from '@/features/employees/pages/EmployeesPage';
 import { AssignmentsPage } from '@/features/assignments/pages/AssignmentsPage';
 import { ComplaintsPage } from '@/features/complaints/pages/ComplaintsPage';
+import { ContractsPage } from '@/features/contracts/pages/ContractsPage';
 import { DashboardPage } from '@/features/dashboard/pages/DashboardPage';
 import { ProtectedRoute } from '@/components/common/ProtectedRoute';
 import { NotFoundPage } from './NotFoundPage';
@@ -136,6 +137,15 @@ export const routes: RouteObject[] = [
           </ProtectedRoute>
         ),
       },
+      // Phase 14 live feature
+      {
+        path: 'contracts',
+        element: (
+          <ProtectedRoute requiredPermission="contracts:view">
+            <ContractsPage />
+          </ProtectedRoute>
+        ),
+      },
       // Modules scheduled for later phases render an informative placeholder
       ...allNavItems
         .filter(
@@ -152,7 +162,8 @@ export const routes: RouteObject[] = [
             item.path !== paths.vehicles &&
             item.path !== paths.employees &&
             item.path !== paths.assignments &&
-            item.path !== paths.complaints
+            item.path !== paths.complaints &&
+            item.path !== paths.contracts
         )
         .map((item) => ({ path: item.path.slice(1), element: <ModulePlaceholderPage moduleKey={item.key} /> })),
       { path: '*', element: <NotFoundPage /> },
