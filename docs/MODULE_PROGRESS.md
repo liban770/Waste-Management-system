@@ -26,7 +26,7 @@ A phase is marked completed only after its features are implemented, typed, test
 | **15** | **Billing & Payments** | **COMPLETED** | 2026-12-03 | 256 / 256 passing |
 | **16** | **Notifications & Communication** | **COMPLETED** | 2026-12-03 | 264 / 264 passing |
 | **17** | **Reporting & Analytics** | **COMPLETED** | 2026-12-03 | 271 / 271 passing |
-| 18 | Testing & Deployment Hardening | PENDING | — | — |
+| **18** | **Testing & Deployment Hardening** | **COMPLETED** | 2026-12-03 | 278 / 278 passing |
 
 ---
 
@@ -450,6 +450,26 @@ A phase is marked completed only after its features are implemented, typed, test
   - `npm run typecheck`: **0 errors** across both workspaces
   - `npm run lint`: **0 errors, 0 warnings** across both workspaces
   - `npm test`: **271 passing tests** (194 server tests across 19 suites, 77 client tests across 21 suites)
+  - `npm run build`: Production builds succeeded cleanly for both `@ecotrack/server` and `@ecotrack/client`.
+
+---
+
+## Phase 18: Users, Settings, Audit Trail & Deployment Hardening Details
+
+### Objectives & Deliverables
+- **Backend User Management API (`/api/v1/users`)**:
+  - Tenant-isolated staff user CRUD (`GET`, `GET /:id`, `POST`, `PATCH /:id`, `DELETE /:id`) with bcrypt password hashing, RBAC role validation, privilege-escalation guard blocking non-superadmins from assigning `SUPER_ADMIN` (`403`), self-suspension/self-deletion guards (`409`), cross-tenant `404` isolation, and full `audit_logs` recording.
+- **Backend Settings & Security Audit Trail API (`/api/v1/settings`)**:
+  - Organization profile read/update (`GET/PATCH /organization`), platform `SystemSetting` read/upsert (`GET /system`, Super Admin-only `PUT /system/:key`), and tenant-isolated security audit log viewer (`GET /audit-logs`, also granted to `COMPANY_ADMIN`).
+- **Frontend Users & Settings UI (`/users`, `/settings`)**:
+  - Built `UsersPage.tsx` (`/users`, guarded by `users:view`) and `SettingsPage.tsx` (`/settings`, guarded by `settings:view`) with Organization Profile editor, filterable Audit Logs viewer, and System & Security Hardening panel.
+  - All 18 sidebar navigation modules are now 100% live with zero placeholder routes remaining.
+- **Production Deployment & Hardening Assets**:
+  - Created multi-stage `server/Dockerfile` (non-root `ecotrack` user, Prisma migrate deploy on boot, live `/api/v1/health` healthcheck), multi-stage `client/Dockerfile`, hardened `client/nginx.conf` (gzip, immutable asset caching, `X-Frame-Options: DENY`, `nosniff`, `/api/` reverse proxy, SPA fallback), `docker-compose.prod.yml`, `.dockerignore`, and finalized `docs/DEPLOYMENT_GUIDE.md`.
+- **Final Platform Verification Results (All 18 Phases Complete)**:
+  - `npm run typecheck`: **0 errors** across both workspaces
+  - `npm run lint`: **0 errors, 0 warnings** across both workspaces
+  - `npm test`: **278 passing tests** (199 server tests across 20 suites, 79 client tests across 23 suites)
   - `npm run build`: Production builds succeeded cleanly for both `@ecotrack/server` and `@ecotrack/client`.
 
 

@@ -176,6 +176,7 @@ export const SYSTEM_ROLES: Array<{
       'reports:export',
       'settings:view',
       'settings:manage',
+      'audit-logs:view',
     ],
   },
   {

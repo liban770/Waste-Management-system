@@ -1,11 +1,10 @@
 import { createBrowserRouter, type RouteObject } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { ModulePlaceholderPage } from '@/components/common/ModulePlaceholderPage';
-import { allNavItems } from '@/components/layout/navigation';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { RegisterOrganizationPage } from '@/features/auth/pages/RegisterOrganizationPage';
 import { OrganizationsPage } from '@/features/organizations/pages/OrganizationsPage';
 import { RolesPage } from '@/features/roles/pages/RolesPage';
+import { UsersPage } from '@/features/users/pages/UsersPage';
 import { GeographyPage } from '@/features/geography/pages/GeographyPage';
 import { CustomersPage } from '@/features/customers/pages/CustomersPage';
 import { WastePage } from '@/features/waste/pages/WastePage';
@@ -20,6 +19,7 @@ import { ContractsPage } from '@/features/contracts/pages/ContractsPage';
 import { BillingPage } from '@/features/billing/pages/BillingPage';
 import { NotificationsPage } from '@/features/notifications/pages/NotificationsPage';
 import { ReportsPage } from '@/features/reports/pages/ReportsPage';
+import { SettingsPage } from '@/features/settings/pages/SettingsPage';
 import { DashboardPage } from '@/features/dashboard/pages/DashboardPage';
 import { ProtectedRoute } from '@/components/common/ProtectedRoute';
 import { NotFoundPage } from './NotFoundPage';
@@ -176,29 +176,23 @@ export const routes: RouteObject[] = [
           </ProtectedRoute>
         ),
       },
-      // Modules scheduled for later phases render an informative placeholder
-      ...allNavItems
-        .filter(
-          (item) =>
-            item.path !== paths.dashboard &&
-            item.path !== paths.organizations &&
-            item.path !== paths.roles &&
-            item.path !== paths.geography &&
-            item.path !== paths.customers &&
-            item.path !== paths.waste &&
-            item.path !== paths.collections &&
-            item.path !== paths.schedules &&
-            item.path !== paths.routes &&
-            item.path !== paths.vehicles &&
-            item.path !== paths.employees &&
-            item.path !== paths.assignments &&
-            item.path !== paths.complaints &&
-            item.path !== paths.contracts &&
-            item.path !== paths.billing &&
-            item.path !== paths.notifications &&
-            item.path !== paths.reports
-        )
-        .map((item) => ({ path: item.path.slice(1), element: <ModulePlaceholderPage moduleKey={item.key} /> })),
+      // Phase 18 live features — all 18 roadmap modules now live
+      {
+        path: 'users',
+        element: (
+          <ProtectedRoute requiredPermission="users:view">
+            <UsersPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'settings',
+        element: (
+          <ProtectedRoute requiredPermission="settings:view">
+            <SettingsPage />
+          </ProtectedRoute>
+        ),
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

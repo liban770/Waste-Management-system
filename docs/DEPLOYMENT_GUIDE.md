@@ -1,55 +1,88 @@
-# Deployment Guide
+# EcoTrack Production Deployment & Hardening Guide
 
-> Phase 01 baseline. Hardened and completed in Phase 18.
+> Completed and verified in **Phase 18** across all 18 platform modules.
 
-## Build artifacts
+---
+
+## 1. Quick Start with Docker Compose (Recommended)
+
+EcoTrack ships with hardened multi-stage containers (`server/Dockerfile`, `client/Dockerfile`), an nginx SPA + API reverse proxy (`client/nginx.conf`), and `docker-compose.prod.yml`.
+
+### Required Environment Variables
+Create a secure `.env.prod` file (never commit it to Git) or inject via your secret manager:
+
+```bash
+POSTGRES_DB=ecotrack_prod
+POSTGRES_USER=ecotrack
+POSTGRES_PASSWORD=<strong-32+-char-db-password>
+JWT_SECRET=<strong-64-char-random-hex>
+COOKIE_SECRET=<strong-64-char-random-hex>
+CORS_ORIGINS=https://app.ecotrack.example
+WEB_PORT=8080
+```
+
+### Launch Stack
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+```
+
+The API container automatically runs `npx prisma migrate deploy` on boot before starting `node server/dist/server.js` as the non-root `ecotrack` user.
+
+---
+
+## 2. Manual Build & Bare-Metal Deployment
 
 ```bash
 npm ci
 npm run build
 ```
 
-- API: `server/dist/` → run with `node server/dist/server.js` (requires `server/node_modules` and generated Prisma client).
-- Web: `client/dist/` → static files served by nginx / CDN.
+- **Backend API (`server/dist/`):**
+  ```bash
+  npx --workspace server prisma migrate deploy
+  NODE_ENV=production node server/dist/server.js
+  ```
+- **Frontend SPA (`client/dist/`):** Serve static assets via nginx using [client/nginx.conf](../client/nginx.conf) with `/api/` proxied to the Node API on port `4000`.
 
-## Production environment (server)
+---
 
-| Variable | Notes |
-| --- | --- |
-| `NODE_ENV` | `production` |
-| `PORT` | e.g. `4000` (behind reverse proxy) |
-| `DATABASE_URL` | dedicated least-privilege DB user; `?sslmode=require` for remote DBs |
-| `CORS_ORIGINS` | exact production web origin(s), e.g. `https://app.ecotrack.example` |
-| `TRUST_PROXY` | `true` when behind nginx/load balancer (correct client IPs for rate limiting) |
-| `RATE_LIMIT_*` | tune to traffic |
-| `LOG_LEVEL` | `info` |
+## 3. Production Environment Variables (`server`)
 
-Secrets are provided by the host's secret manager / environment, never committed.
+| Variable | Required | Notes |
+| --- | :---: | --- |
+| `NODE_ENV` | Yes | Set to `production` |
+| `PORT` | Yes | Defaults to `4000` (bind behind TLS-terminating reverse proxy) |
+| `DATABASE_URL` | Yes | Least-privilege PostgreSQL credentials (`?sslmode=require` for managed DBs) |
+| `JWT_SECRET` | Yes | Minimum 32+ random characters (rotate periodically) |
+| `COOKIE_SECRET` | Yes | Minimum 32+ random characters for signed httpOnly cookies |
+| `CORS_ORIGINS` | Yes | Comma-separated exact HTTPS origins (`https://app.ecotrack.example`) |
+| `TRUST_PROXY` | Yes | Set `true` behind nginx / load balancer so rate limits use real client IPs |
+| `LOG_LEVEL` | No | `info` (structured JSON via Pino) |
 
-## Database migrations
+---
 
-```bash
-cd server && npx prisma migrate deploy
-```
+## 4. Security Hardening Checklist
 
-Run once per release before starting new API instances. Never use `migrate dev` in production.
+- **Multi-Tenant Isolation:** Every organization-scoped API endpoint enforces tenant boundaries and returns `404 Not Found` (never `403`) on cross-tenant lookups to prevent ID enumeration.
+- **RBAC Enforcement:** 40+ granular permissions enforced server-side via `requirePermission` / `requireAnyPermission` and client-side via `<ProtectedRoute>`.
+- **Auth & Sessions:** Short-lived JWT access tokens + rotating `httpOnly` refresh tokens stored hashed (SHA-256) in PostgreSQL; bcrypt password hashing; rate-limited `/auth/login`.
+- **HTTP Hardening:** Helmet CSP headers on API, strict `X-Frame-Options: DENY` / `nosniff` / `Referrer-Policy` headers on nginx, 1 MB JSON body limit, and Zod runtime input validation (`422`).
+- **Audit Logging:** All security-sensitive mutations, approvals, billing events, exports, and settings updates are persisted to `audit_logs` and viewable in `/settings`.
 
-## Reverse proxy (recommended topology)
+---
 
-```
-https://app.example.com      → nginx → client/dist (SPA, fallback to index.html)
-https://app.example.com/api  → nginx → Node API :4000
-```
+## 5. Health Probes & Monitoring
 
-Serving the SPA and API from the same origin keeps auth cookies first-party (`SameSite=Strict`) and removes CORS in production.
+- **Liveness probe:** `GET /api/v1/health` → returns `200 OK` with process uptime & version.
+- **Readiness probe:** `GET /api/v1/health/ready` → verifies live PostgreSQL connectivity (`200 OK` or `503 Service Unavailable`).
 
-## Health probes
+---
 
-- Liveness: `GET /api/v1/health` (restart if failing)
-- Readiness: `GET /api/v1/health/ready` (remove from load balancer on 503)
+## 6. Database Backups & Disaster Recovery
 
-## Backups (baseline)
-
-- Nightly `pg_dump -Fc ecotrack_prod > ecotrack_YYYYMMDD.dump`, retained 30 days, stored off-host and encrypted.
-- Enable WAL archiving / point-in-time recovery on managed PostgreSQL.
-- Quarterly restore drill into a staging database (`pg_restore -d ecotrack_restore ...`).
+- Schedule nightly encrypted dumps:
+  ```bash
+  pg_dump -Fc "$DATABASE_URL" > "ecotrack_$(date +%Y%m%d).dump"
+  ```
+- Retain daily backups for 30 days off-host and enable PostgreSQL WAL archiving / Point-in-Time Recovery (PITR).
+- Run quarterly restore drills into a staging database (`pg_restore --clean --if-exists -d ecotrack_staging ...`).

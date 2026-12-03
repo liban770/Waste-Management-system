@@ -334,6 +334,30 @@
 | GET | `/api/v1/reports/fleet` | `reports:view` | Per-vehicle operating cost analysis (maintenance spend, fuel liters/spend, odometer, dispatch count, total operating cost). |
 | GET | `/api/v1/reports/export` | `reports:export` | Downloadable report export (`reportType`: `waste`, `collections`, `financial`, `fleet`, `complaints`, `contracts`; `format`: `csv` with UTF-8 BOM for Excel or `json`). Logs `REPORT_EXPORTED` to `audit_logs`. |
 
+---
+
+### 20. User Management (`/users`)
+
+| Method | Endpoint | Access | Description |
+|:---:|:---|:---:|:---|
+| GET | `/api/v1/users` | `users:view` | List tenant-isolated staff user accounts with memberships and assigned RBAC roles (Super Admin sees all users). |
+| GET | `/api/v1/users/:id` | `users:view` | Retrieve user account details. Cross-organization access returns 404. |
+| POST | `/api/v1/users` | `users:manage` | Provision a new staff user with bcrypt-hashed password, active organization membership, and RBAC roles. Blocks `SUPER_ADMIN` escalation by non-superadmins (**403 Forbidden**). |
+| PATCH | `/api/v1/users/:id` | `users:manage` | Update user profile, status (`ACTIVE`/`SUSPENDED`/`PENDING`), job title, or RBAC roles. Blocks self-suspension (**409 Conflict**). |
+| DELETE | `/api/v1/users/:id` | `users:manage` | Delete a non-superadmin user account. Blocks self-deletion (**409 Conflict**). |
+
+---
+
+### 21. Settings & Security Audit Trail (`/settings`)
+
+| Method | Endpoint | Access | Description |
+|:---:|:---|:---:|:---|
+| GET | `/api/v1/settings/organization` | `settings:view` | Retrieve active organization profile & contact configuration. |
+| PATCH | `/api/v1/settings/organization` | `settings:manage` | Update organization profile details (contact email, phone, tax number, address, city, country) and record `ORGANIZATION_SETTINGS_UPDATED` audit log. |
+| GET | `/api/v1/settings/system` | `settings:view` | List platform `SystemSetting` entries (public entries for org users; all entries for Super Admin). |
+| PUT | `/api/v1/settings/system/:key` | `settings:manage` (Super Admin) | Upsert a platform-wide `SystemSetting` key/value. Returns **403 Forbidden** for non-superadmins. |
+| GET | `/api/v1/settings/audit-logs` | `audit-logs:view` | Paginated, filterable security and activity audit log stream (`action`, `entity`, `search`, `limit`), strictly tenant-isolated. |
+
 
 
 

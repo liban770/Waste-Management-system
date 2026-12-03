@@ -18,6 +18,8 @@ import { contractsRouter } from './contracts/contracts.routes.js';
 import { billingRouter } from './billing/billing.routes.js';
 import { notificationsRouter } from './notifications/notifications.routes.js';
 import { reportsRouter } from './reports/reports.routes.js';
+import { usersRouter } from './users/users.routes.js';
+import { settingsRouter } from './settings/settings.routes.js';
 
 export const apiRouter = Router();
 
@@ -40,3 +42,5 @@ apiRouter.use('/contracts', contractsRouter);
 apiRouter.use('/billing', billingRouter);
 apiRouter.use('/notifications', notificationsRouter);
 apiRouter.use('/reports', reportsRouter);
+apiRouter.use('/users', usersRouter);
+apiRouter.use('/settings', settingsRouter);

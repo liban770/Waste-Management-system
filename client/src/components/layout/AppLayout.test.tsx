@@ -19,7 +19,7 @@ describe('AppLayout navigation', () => {
     }
   });
 
-  it('marks the active route and navigates between modules', async () => {
+  it('marks the active route and redirects unauthenticated navigation on protected modules to login', async () => {
     const user = userEvent.setup();
     const { router } = renderApp('/');
     const nav = screen.getByRole('complementary', { name: 'Main navigation' });
@@ -28,10 +28,8 @@ describe('AppLayout navigation', () => {
 
     await user.click(within(nav).getByRole('link', { name: 'Settings' }));
 
-    expect(router.state.location.pathname).toBe('/settings');
-    expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument();
-    expect(screen.getByText('Settings is not available yet')).toBeInTheDocument();
-    expect(within(nav).getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page');
+    // All operational & admin modules are protected routes (Phases 02-18 live)
+    expect(router.state.location.pathname).toBe('/login');
   });
 
   it('collapses the sidebar and remembers the preference', async () => {
