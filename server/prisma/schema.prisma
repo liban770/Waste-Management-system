@@ -62,6 +62,10 @@ model User {
   contractEvents       ContractEvent[]
   issuedInvoices       Invoice[]        @relation("InvoiceIssuedBy")
   recordedPayments     Payment[]        @relation("PaymentRecordedBy")
+  receivedNotifications Notification[]  @relation("NotificationRecipient")
+  sentNotifications    Notification[]   @relation("NotificationSender")
+  authoredAnnouncements Announcement[]  @relation("AnnouncementAuthor")
+  notificationPreference NotificationPreference?
 
   @@map("users")
 }
@@ -132,6 +136,8 @@ model Organization {
   customerContracts  CustomerContract[]
   invoices           Invoice[]
   payments           Payment[]
+  notifications      Notification[]
+  announcements      Announcement[]
 
   @@map("organizations")
 }
@@ -1404,4 +1410,98 @@ model Payment {
   @@index([invoiceId])
   @@index([customerId])
   @@map("payments")
+}
+
+// ---------------------------------------------------------------
+// Notifications & Communication (Phase 16)
+// ---------------------------------------------------------------
+
+enum NotificationType {
+  COLLECTION_UPDATE
+  SCHEDULE_REMINDER
+  INVOICE_ISSUED
+  PAYMENT_RECEIVED
+  CONTRACT_RENEWAL
+  COMPLAINT_ALERT
+  FLEET_MAINTENANCE
+  LICENSE_EXPIRY
+  ANNOUNCEMENT
+  SYSTEM
+}
+
+enum NotificationPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+}
+
+model Notification {
+  id             String               @id @default(uuid()) @db.Uuid
+  organizationId String?              @map("organization_id") @db.Uuid
+  organization   Organization?        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  recipientId    String               @map("recipient_id") @db.Uuid
+  recipient      User                 @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  senderId       String?              @map("sender_id") @db.Uuid
+  sender         User?                @relation("NotificationSender", fields: [senderId], references: [id], onDelete: SetNull)
+  type           NotificationType     @default(SYSTEM)
+  priority       NotificationPriority @default(NORMAL)
+  channel        NotificationChannel  @default(IN_APP)
+  title          String               @db.VarChar(200)
+  message        String               @db.Text
+  entityType     String?              @map("entity_type") @db.VarChar(80)
+  entityId       String?              @map("entity_id") @db.VarChar(100)
+  actionUrl      String?              @map("action_url") @db.VarChar(255)
+  isRead         Boolean              @default(false) @map("is_read")
+  readAt         DateTime?            @map("read_at") @db.Timestamptz(3)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([recipientId, isRead, createdAt])
+  @@index([organizationId, createdAt])
+  @@map("notifications")
+}
+
+model Announcement {
+  id             String               @id @default(uuid()) @db.Uuid
+  organizationId String?              @map("organization_id") @db.Uuid
+  organization   Organization?        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  authorId       String?              @map("author_id") @db.Uuid
+  author         User?                @relation("AnnouncementAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  title          String               @db.VarChar(200)
+  body           String               @db.Text
+  priority       NotificationPriority @default(NORMAL)
+  targetRoleCode String?              @map("target_role_code") @db.VarChar(80)
+  recipientCount Int                  @default(0) @map("recipient_count")
+  publishedAt    DateTime             @default(now()) @map("published_at") @db.Timestamptz(3)
+  expiresAt      DateTime?            @map("expires_at") @db.Timestamptz(3)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId, publishedAt])
+  @@map("announcements")
+}
+
+model NotificationPreference {
+  id                   String   @id @default(uuid()) @db.Uuid
+  userId               String   @unique @map("user_id") @db.Uuid
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  inAppEnabled         Boolean  @default(true) @map("in_app_enabled")
+  emailEnabled         Boolean  @default(true) @map("email_enabled")
+  smsEnabled           Boolean  @default(false) @map("sms_enabled")
+  billingAlerts        Boolean  @default(true) @map("billing_alerts")
+  collectionAlerts     Boolean  @default(true) @map("collection_alerts")
+  complaintAlerts      Boolean  @default(true) @map("complaint_alerts")
+  contractAlerts       Boolean  @default(true) @map("contract_alerts")
+  fleetAlerts          Boolean  @default(true) @map("fleet_alerts")
+  announcementsEnabled Boolean  @default(true) @map("announcements_enabled")
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("notification_preferences")
 }

@@ -24,7 +24,7 @@ A phase is marked completed only after its features are implemented, typed, test
 | **13** | **Complaints & Illegal Dumping** | **COMPLETED** | 2026-12-02 | 235 / 235 passing |
 | **14** | **Contracts & Subscriptions** | **COMPLETED** | 2026-12-03 | 246 / 246 passing |
 | **15** | **Billing & Payments** | **COMPLETED** | 2026-12-03 | 256 / 256 passing |
-| 16 | Notifications & Communication | PENDING | — | — |
+| **16** | **Notifications & Communication** | **COMPLETED** | 2026-12-03 | 264 / 264 passing |
 | 17 | Reporting & Analytics | PENDING | — | — |
 | 18 | Testing & Deployment Hardening | PENDING | — | — |
 
@@ -406,6 +406,32 @@ A phase is marked completed only after its features are implemented, typed, test
   - `npm run typecheck`: **0 errors** across both workspaces
   - `npm run lint`: **0 errors, 0 warnings** across both workspaces
   - `npm test`: **256 passing tests** (182 server tests across 17 suites, 74 client tests across 19 suites)
+  - `npm run build`: Production builds succeeded cleanly for both `@ecotrack/server` and `@ecotrack/client`.
+
+---
+
+## Phase 16: Notifications & Communication Details
+
+### Objectives & Deliverables
+- **Notifications, Broadcasts & Preferences Schema (`20261203061358_add_notifications_and_communication`)**:
+  - Enums: `NotificationType` (10 categories), `NotificationPriority` (`LOW`, `NORMAL`, `HIGH`, `URGENT`), `NotificationChannel` (`IN_APP`, `EMAIL`, `SMS`).
+  - `Notification`: Recipient-scoped alert record with optional `organizationId`, `senderId`, deep-link `actionUrl`, `entityType`/`entityId` deduplication keys, `isRead`, and `readAt`.
+  - `Announcement`: Organization-scoped or platform-wide broadcast bulletin supporting optional `targetRoleCode` filtering and recipient delivery count tracking.
+  - `NotificationPreference`: Per-user channel opt-in (`inAppEnabled`, `emailEnabled`, `smsEnabled`) and category subscription preferences (`billingAlerts`, `collectionAlerts`, `complaintAlerts`, `contractAlerts`, `fleetAlerts`, `announcementsEnabled`).
+- **Seeded Alerts & Bulletins**:
+  - Seeded realistic unread/read alerts across `superAdmin`, `municipalAdmin`, and `companyAdmin` referencing live complaints (`DMP-MUN-001`), expiring contracts (`CTR-MUN-2026-001`), overdue invoices (`INV-MUN-2026-001`), and payments (`RCP-CF-2026-002`), plus organization announcements and default user preferences.
+- **Backend REST API (`/api/v1/notifications`) & Operational Alert Engine**:
+  - Personal inbox endpoints (`GET /`, `/summary`, `PATCH /:id/read`, `POST /read-all`, `DELETE /:id`) strictly isolated to `recipientId === caller.id` (`404 Not Found` for cross-user access).
+  - Preference endpoints (`GET /preferences`, `PATCH /preferences`).
+  - Broadcast endpoints (`GET /announcements`, `POST /announcements`, `DELETE /announcements/:id`) with transaction-safe fan-out to eligible active staff respecting opt-out preferences and strict tenant isolation.
+  - **Cross-Module Operational Alert Sweep (`POST /dispatch-alerts`)**: Scans live overdue invoices, contracts expiring within 30 days, critical/high illegal dumping hotspots, and driver licenses expiring within 60 days, generating deduplicated actionable notifications with direct module deep links.
+- **Frontend Notification Bell & Communication Center UI**:
+  - Added live `NotificationBell` component in `Topbar.tsx` with unread counter badge, quick dropdown preview, and Mark All Read control.
+  - Built `NotificationsPage.tsx` (`/notifications`, linked in sidebar navigation) with 4 KPI cards, **Inbox** (filterable + unread toggle + Mark Read/All Read + Run Alert Scan), **Announcements** feed with Broadcast Announcement modal, and **Preferences** channel/category switches.
+- **Verification Results**:
+  - `npm run typecheck`: **0 errors** across both workspaces
+  - `npm run lint`: **0 errors, 0 warnings** across both workspaces
+  - `npm test`: **264 passing tests** (188 server tests across 18 suites, 76 client tests across 20 suites)
   - `npm run build`: Production builds succeeded cleanly for both `@ecotrack/server` and `@ecotrack/client`.
 
 

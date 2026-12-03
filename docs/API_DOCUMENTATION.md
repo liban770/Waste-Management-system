@@ -305,6 +305,24 @@
 | POST | `/api/v1/billing/payments/:id/refund` | `billing:manage` | Refund a completed payment inside a transaction, accurately restoring invoice `amountPaidUsd`, `balanceDueUsd`, and status (`PARTIALLY_PAID` / `ISSUED` / `OVERDUE`). |
 | GET | `/api/v1/billing/customers/:id/statement` | `billing:view` | Generate a tenant-scoped customer financial statement with total invoiced, paid, outstanding, overdue balances, invoice list, and payment ledger. |
 
+---
+
+### 18. Notifications & Communication (`/notifications`)
+
+| Method | Endpoint | Access | Description |
+|:---:|:---|:---:|:---|
+| GET | `/api/v1/notifications` | Authenticated | List caller's personal notification inbox filterable by `isRead`, `type`, `priority`, `search`, and `limit`. Strictly scoped to `recipientId = req.user.id`. |
+| GET | `/api/v1/notifications/summary` | Authenticated | Live inbox counts: total, unreadCount, urgentUnreadCount, announcementCount, and breakdown by type. |
+| PATCH | `/api/v1/notifications/:id/read` | Authenticated | Mark a single notification as read (`readAt` timestamp). Cross-user access returns 404. |
+| POST | `/api/v1/notifications/read-all` | Authenticated | Mark all unread notifications in the caller's inbox as read. |
+| DELETE | `/api/v1/notifications/:id` | Authenticated | Delete a notification from the caller's inbox. Cross-user access returns 404. |
+| GET | `/api/v1/notifications/preferences` | Authenticated | Fetch (or auto-initialize) per-user delivery channel (`inAppEnabled`, `emailEnabled`, `smsEnabled`) and alert category preferences. |
+| PATCH | `/api/v1/notifications/preferences` | Authenticated | Update personal notification delivery channels and category opt-ins. |
+| GET | `/api/v1/notifications/announcements` | Authenticated | List active organization-scoped and platform-wide announcements visible to the caller. |
+| POST | `/api/v1/notifications/announcements` | `settings:manage` / `users:manage` / `complaints:manage` | Publish an organization (or platform-wide Super Admin) broadcast announcement and fan out in-app notifications to eligible active users (optionally filtered by `targetRoleCode`). |
+| DELETE | `/api/v1/notifications/announcements/:id` | `settings:manage` / `users:manage` / `complaints:manage` | Delete a tenant-scoped announcement. Cross-organization access returns 404. |
+| POST | `/api/v1/notifications/dispatch-alerts` | `settings:manage` / `billing:manage` / `contracts:manage` / `complaints:manage` | Trigger a cross-module operational alert sweep scanning overdue invoices, contracts expiring within 30 days, critical illegal dumping hotspots, and driver licenses expiring within 60 days, generating deduplicated actionable notifications. |
+
 
 
 

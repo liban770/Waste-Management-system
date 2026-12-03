@@ -16,6 +16,7 @@ import { assignmentsRouter } from './assignments/assignments.routes.js';
 import { complaintsRouter } from './complaints/complaints.routes.js';
 import { contractsRouter } from './contracts/contracts.routes.js';
 import { billingRouter } from './billing/billing.routes.js';
+import { notificationsRouter } from './notifications/notifications.routes.js';
 
 export const apiRouter = Router();
 
@@ -36,3 +37,4 @@ apiRouter.use('/assignments', assignmentsRouter);
 apiRouter.use('/complaints', complaintsRouter);
 apiRouter.use('/contracts', contractsRouter);
 apiRouter.use('/billing', billingRouter);
+apiRouter.use('/notifications', notificationsRouter);

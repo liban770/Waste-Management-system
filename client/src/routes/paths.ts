@@ -17,6 +17,7 @@ export const paths = {
   complaints: '/complaints',
   contracts: '/contracts',
   billing: '/billing',
+  notifications: '/notifications',
   reports: '/reports',
   settings: '/settings',
 } as const;

@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Bell,
   Building2,
   CalendarDays,
   ClipboardList,
@@ -207,6 +208,14 @@ export const navigation: NavSection[] = [
         phase: 15,
         description: 'Invoices, payments, outstanding balances and statements.',
         permission: 'billing:view',
+      },
+      {
+        key: 'notifications',
+        label: 'Notifications',
+        path: paths.notifications,
+        icon: Bell,
+        phase: 16,
+        description: 'Operational alerts, organization broadcasts, and notification preferences.',
       },
     ],
   },

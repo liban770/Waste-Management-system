@@ -314,7 +314,7 @@ async function seed() {
   }
 
   // 3. Super Administrator
-  await prisma.user.upsert({
+  const superAdmin = await prisma.user.upsert({
     where: { email: 'superadmin@ecotrack.gov' },
     update: { isSuperAdmin: true },
     create: {
@@ -2301,6 +2301,151 @@ async function seed() {
         unit: 'QUARTER',
         unitPriceUsd: 600,
         lineTotalUsd: 600,
+      },
+    });
+  }
+
+  // 18. Notifications, Announcements & Preferences (Phase 16)
+  for (const userId of [superAdmin.id, municipalAdmin.id, companyAdmin.id]) {
+    await prisma.notificationPreference.upsert({
+      where: { userId },
+      update: {},
+      create: {
+        userId,
+        inAppEnabled: true,
+        emailEnabled: true,
+        smsEnabled: false,
+        billingAlerts: true,
+        collectionAlerts: true,
+        complaintAlerts: true,
+        contractAlerts: true,
+        fleetAlerts: true,
+        announcementsEnabled: true,
+      },
+    });
+  }
+
+  if ((await prisma.notification.count({ where: { recipientId: municipalAdmin.id } })) === 0) {
+    await prisma.notification.createMany({
+      data: [
+        {
+          organizationId: municipality.id,
+          recipientId: municipalAdmin.id,
+          type: 'COMPLAINT_ALERT',
+          priority: 'URGENT',
+          channel: 'IN_APP',
+          title: 'Critical Illegal Dumping Hotspot Assigned (DMP-MUN-001)',
+          message:
+            'Unlicensed construction debris & plastic dumping near River Road storm drain has been assigned to CBD Sanitation Squad 1.',
+          entityType: 'Complaint',
+          entityId: munDumping.id,
+          actionUrl: '/complaints',
+          isRead: false,
+        },
+        {
+          organizationId: municipality.id,
+          recipientId: municipalAdmin.id,
+          type: 'CONTRACT_RENEWAL',
+          priority: 'HIGH',
+          channel: 'IN_APP',
+          title: 'Contract Expiring Soon: CTR-MUN-2026-001',
+          message:
+            'City Market Traders Association Municipal Sanitation SLA expires on 2026-12-20. Review renewal terms.',
+          entityType: 'CustomerContract',
+          entityId: munContract.id,
+          actionUrl: '/contracts',
+          isRead: false,
+        },
+        {
+          organizationId: municipality.id,
+          recipientId: municipalAdmin.id,
+          type: 'INVOICE_ISSUED',
+          priority: 'HIGH',
+          channel: 'IN_APP',
+          title: 'Overdue Municipal Invoice: INV-MUN-2026-001',
+          message: 'Invoice INV-MUN-2026-001 ($600.00) for City Market Traders Association is past due.',
+          entityType: 'Invoice',
+          entityId: munInv1.id,
+          actionUrl: '/billing',
+          isRead: true,
+          readAt: new Date('2026-12-02T09:00:00.000Z'),
+        },
+      ],
+    });
+  }
+
+  if ((await prisma.notification.count({ where: { recipientId: companyAdmin.id } })) === 0) {
+    await prisma.notification.createMany({
+      data: [
+        {
+          organizationId: company.id,
+          recipientId: companyAdmin.id,
+          type: 'PAYMENT_RECEIVED',
+          priority: 'NORMAL',
+          channel: 'IN_APP',
+          title: 'Partial Payment Received (RCP-CF-2026-002)',
+          message:
+            'Grand View Towers remitted $250.00 via Mobile Money (MPESA-QK8421XZ) toward INV-CF-2026-002. Remaining balance: $313.76.',
+          entityType: 'Invoice',
+          entityId: pvtInv2.id,
+          actionUrl: '/billing',
+          isRead: false,
+        },
+        {
+          organizationId: company.id,
+          recipientId: companyAdmin.id,
+          type: 'COLLECTION_UPDATE',
+          priority: 'NORMAL',
+          channel: 'IN_APP',
+          title: 'Commercial Recyclables Dispatch In Progress',
+          message: 'Commercial Crew Alpha is actively servicing Grand View Towers & Parklands Plaza on RT-PVT-WST01.',
+          entityType: 'CollectionRequest',
+          entityId: colPvt1.id,
+          actionUrl: '/collections',
+          isRead: false,
+        },
+      ],
+    });
+  }
+
+  if ((await prisma.notification.count({ where: { recipientId: superAdmin.id } })) === 0) {
+    await prisma.notification.create({
+      data: {
+        organizationId: null,
+        recipientId: superAdmin.id,
+        type: 'SYSTEM',
+        priority: 'NORMAL',
+        channel: 'IN_APP',
+        title: 'EcoTrack Platform Monitoring Active',
+        message: 'All municipal and private waste management tenants are healthy and reporting live operational telemetry.',
+        actionUrl: '/',
+        isRead: false,
+      },
+    });
+  }
+
+  if ((await prisma.announcement.count({ where: { organizationId: municipality.id } })) === 0) {
+    await prisma.announcement.create({
+      data: {
+        organizationId: municipality.id,
+        authorId: municipalAdmin.id,
+        title: 'December Holiday Municipal Collection Schedule Notice',
+        body: 'All CBD market and residential collection shifts will begin 30 minutes earlier (05:30 AM) during December holiday weeks to manage increased seasonal volume.',
+        priority: 'HIGH',
+        recipientCount: 1,
+      },
+    });
+  }
+
+  if ((await prisma.announcement.count({ where: { organizationId: company.id } })) === 0) {
+    await prisma.announcement.create({
+      data: {
+        organizationId: company.id,
+        authorId: companyAdmin.id,
+        title: 'Commercial Cardboard & Plastic Segregation SOP Update',
+        body: 'Crews must verify baled cardboard contamination levels before loading onto compactor KDD 412T and log exact weighbridge tonnage upon completion.',
+        priority: 'NORMAL',
+        recipientCount: 1,
       },
     });
   }

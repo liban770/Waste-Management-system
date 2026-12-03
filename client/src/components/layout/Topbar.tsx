@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Breadcrumbs } from './Breadcrumbs';
 import { paths } from '@/routes/paths';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { NotificationBell } from '@/features/notifications/components/NotificationBell';
 
 interface TopbarProps {
   collapsed: boolean;
@@ -54,6 +55,8 @@ export function Topbar({ collapsed, mobileOpen, onToggleCollapsed, onOpenMobile 
 
         {isAuthenticated && user ? (
           <div className="flex items-center gap-2 sm:gap-3">
+            <NotificationBell />
+
             <div className="hidden text-right text-xs md:block">
               <p className="font-semibold text-foreground">
                 {user.firstName} {user.lastName}
