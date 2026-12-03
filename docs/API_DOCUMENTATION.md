@@ -323,6 +323,17 @@
 | DELETE | `/api/v1/notifications/announcements/:id` | `settings:manage` / `users:manage` / `complaints:manage` | Delete a tenant-scoped announcement. Cross-organization access returns 404. |
 | POST | `/api/v1/notifications/dispatch-alerts` | `settings:manage` / `billing:manage` / `contracts:manage` / `complaints:manage` | Trigger a cross-module operational alert sweep scanning overdue invoices, contracts expiring within 30 days, critical illegal dumping hotspots, and driver licenses expiring within 60 days, generating deduplicated actionable notifications. |
 
+---
+
+### 19. Reporting & Analytics (`/reports`)
+
+| Method | Endpoint | Access | Description |
+|:---:|:---|:---:|:---|
+| GET | `/api/v1/reports/executive` | `reports:view` | Cross-module executive analytics (Waste & Diversion %, Collection Completion %, Fleet Fuel/Maintenance Costs, Workforce Headcount, MRR/ARR & Revenue Collection Rate %, Complaint Resolution %) filterable by `from`/`to` dates. Strictly tenant-isolated. |
+| GET | `/api/v1/reports/financial` | `reports:view` | Financial receivables aging buckets (`currentUsd`, `days1To30Usd`, `days31To60Usd`, `days60PlusUsd`), payment method totals, and per-customer billing balances. |
+| GET | `/api/v1/reports/fleet` | `reports:view` | Per-vehicle operating cost analysis (maintenance spend, fuel liters/spend, odometer, dispatch count, total operating cost). |
+| GET | `/api/v1/reports/export` | `reports:export` | Downloadable report export (`reportType`: `waste`, `collections`, `financial`, `fleet`, `complaints`, `contracts`; `format`: `csv` with UTF-8 BOM for Excel or `json`). Logs `REPORT_EXPORTED` to `audit_logs`. |
+
 
 
 

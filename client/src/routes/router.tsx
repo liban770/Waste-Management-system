@@ -19,6 +19,7 @@ import { ComplaintsPage } from '@/features/complaints/pages/ComplaintsPage';
 import { ContractsPage } from '@/features/contracts/pages/ContractsPage';
 import { BillingPage } from '@/features/billing/pages/BillingPage';
 import { NotificationsPage } from '@/features/notifications/pages/NotificationsPage';
+import { ReportsPage } from '@/features/reports/pages/ReportsPage';
 import { DashboardPage } from '@/features/dashboard/pages/DashboardPage';
 import { ProtectedRoute } from '@/components/common/ProtectedRoute';
 import { NotFoundPage } from './NotFoundPage';
@@ -166,6 +167,15 @@ export const routes: RouteObject[] = [
           </ProtectedRoute>
         ),
       },
+      // Phase 17 live feature
+      {
+        path: 'reports',
+        element: (
+          <ProtectedRoute requiredPermission="reports:view">
+            <ReportsPage />
+          </ProtectedRoute>
+        ),
+      },
       // Modules scheduled for later phases render an informative placeholder
       ...allNavItems
         .filter(
@@ -185,7 +195,8 @@ export const routes: RouteObject[] = [
             item.path !== paths.complaints &&
             item.path !== paths.contracts &&
             item.path !== paths.billing &&
-            item.path !== paths.notifications
+            item.path !== paths.notifications &&
+            item.path !== paths.reports
         )
         .map((item) => ({ path: item.path.slice(1), element: <ModulePlaceholderPage moduleKey={item.key} /> })),
       { path: '*', element: <NotFoundPage /> },

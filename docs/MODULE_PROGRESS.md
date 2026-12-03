@@ -25,7 +25,7 @@ A phase is marked completed only after its features are implemented, typed, test
 | **14** | **Contracts & Subscriptions** | **COMPLETED** | 2026-12-03 | 246 / 246 passing |
 | **15** | **Billing & Payments** | **COMPLETED** | 2026-12-03 | 256 / 256 passing |
 | **16** | **Notifications & Communication** | **COMPLETED** | 2026-12-03 | 264 / 264 passing |
-| 17 | Reporting & Analytics | PENDING | — | — |
+| **17** | **Reporting & Analytics** | **COMPLETED** | 2026-12-03 | 271 / 271 passing |
 | 18 | Testing & Deployment Hardening | PENDING | — | — |
 
 ---
@@ -432,6 +432,24 @@ A phase is marked completed only after its features are implemented, typed, test
   - `npm run typecheck`: **0 errors** across both workspaces
   - `npm run lint`: **0 errors, 0 warnings** across both workspaces
   - `npm test`: **264 passing tests** (188 server tests across 18 suites, 76 client tests across 20 suites)
+  - `npm run build`: Production builds succeeded cleanly for both `@ecotrack/server` and `@ecotrack/client`.
+
+---
+
+## Phase 17: Reporting & Analytics Details
+
+### Objectives & Deliverables
+- **Cross-Module Backend Reporting Engine (`/api/v1/reports`)**:
+  - `GET /api/v1/reports/executive` (`reports:view`): Computes live multi-module analytics across Waste & Environmental Diversion, Collection Completion & Route Distance, Fleet Maintenance & Fuel Costs, Workforce Headcount & License Alerts, Contracts MRR/ARR & Revenue Collection Rate, and Complaint Resolution SLA — all strictly tenant-isolated and filterable by `from`/`to` dates.
+  - `GET /api/v1/reports/financial` (`reports:view`): Computes Accounts Receivable aging buckets (`Current`, `1–30 Days`, `31–60 Days`, `60+ Days`), payment method totals, and per-customer billing & outstanding balance statements.
+  - `GET /api/v1/reports/fleet` (`reports:view`): Computes per-vehicle operating cost analysis (maintenance spend, fuel liters/spend, odometer, dispatch count, total operating cost).
+  - `GET /api/v1/reports/export` (`reports:export`): Streams Excel-compatible RFC 4180 CSV (with UTF-8 BOM) or JSON downloads for 6 datasets (`waste`, `collections`, `financial`, `fleet`, `complaints`, `contracts`), recording `REPORT_EXPORTED` events in `audit_logs`.
+- **Frontend Reporting & Export Center UI (`/reports`)**:
+  - Built `ReportsPage.tsx` (`/reports`, guarded by `reports:view`; exports gated by `reports:export`): Date range filter bar, Print/PDF button, 4 headline KPI cards, and 4 interactive tabs (**Executive & Waste**, **Financial & Aging**, **Fleet Cost Analysis**, and **Export Center**).
+- **Verification Results**:
+  - `npm run typecheck`: **0 errors** across both workspaces
+  - `npm run lint`: **0 errors, 0 warnings** across both workspaces
+  - `npm test`: **271 passing tests** (194 server tests across 19 suites, 77 client tests across 21 suites)
   - `npm run build`: Production builds succeeded cleanly for both `@ecotrack/server` and `@ecotrack/client`.
 
 
